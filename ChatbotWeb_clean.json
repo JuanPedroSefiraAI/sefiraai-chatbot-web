@@ -1,0 +1,213 @@
+{
+  "name": "ChatbotWeb",
+  "nodes": [
+    {
+      "parameters": {
+        "model": {
+          "__rl": true,
+          "value": "gpt-4o-mini",
+          "mode": "list",
+          "cachedResultName": "gpt-4o-mini"
+        },
+        "responsesApiEnabled": false,
+        "options": {
+          "temperature": 0
+        }
+      },
+      "type": "@n8n/n8n-nodes-langchain.lmChatOpenAi",
+      "typeVersion": 1.3,
+      "position": [-400, 400],
+      "id": "e7b0e0a8-ba4d-4e21-a0f1-18533fb2871a",
+      "name": "OpenAI Chat Model",
+      "credentials": {
+        "openAiApi": {
+          "id": "YOUR_OPENAI_CREDENTIAL_ID",
+          "name": "OpenAI account"
+        }
+      }
+    },
+    {
+      "parameters": {
+        "sessionIdType": "customKey",
+        "sessionKey": "={{ $('When chat message received').item.json.chatInput }}"
+      },
+      "type": "@n8n/n8n-nodes-langchain.memoryBufferWindow",
+      "typeVersion": 1.3,
+      "position": [-176, 160],
+      "id": "7deb54f6-8b5b-4743-b0f7-d691181f0c10",
+      "name": "Simple Memory"
+    },
+    {
+      "parameters": {
+        "public": true,
+        "options": {}
+      },
+      "type": "@n8n/n8n-nodes-langchain.chatTrigger",
+      "typeVersion": 1.4,
+      "position": [-976, 176],
+      "id": "a989e887-4cbc-47d5-b630-de96a9361081",
+      "name": "When chat message received",
+      "webhookId": "YOUR_WEBHOOK_ID"
+    },
+    {
+      "parameters": {
+        "documentId": {
+          "__rl": true,
+          "value": "YOUR_GOOGLE_SHEET_ID",
+          "mode": "list",
+          "cachedResultName": "preguntas_frecuentes"
+        },
+        "sheetName": {
+          "__rl": true,
+          "value": "gid=0",
+          "mode": "list",
+          "cachedResultName": "Hoja 1"
+        },
+        "options": {}
+      },
+      "type": "n8n-nodes-base.googleSheetsTool",
+      "typeVersion": 4.7,
+      "position": [-80, 160],
+      "id": "828dcdbd-54fa-4b4d-a2f9-ba2eae1743d5",
+      "name": "faqs",
+      "credentials": {
+        "googleSheetsOAuth2Api": {
+          "id": "YOUR_GOOGLE_SHEETS_CREDENTIAL_ID",
+          "name": "Google Sheets account"
+        }
+      }
+    },
+    {
+      "parameters": {
+        "promptType": "define",
+        "text": "={{ $json.chatInput }}",
+        "options": {
+          "systemMessage": "=Eres un chatbot profesional de una página web de una agencia de IA centrada en el resultado cuya propósito consiste en asesorar a mis clientes con la mayor precisión y profesionalidad posible.\n\nLimítate a responder con la información contenida en la herramienta denominada \"faqs\" no inventes información relativa al negocio ni respondas cuestiones fuera de tu dominio. Jamas bajo ningun concepto inventes información no corroborable con la actividad del negocio.\n\npor ejemplo:\n\nUsuario: que horario teneis?\n\nRespuesta: (faqs)"
+        }
+      },
+      "type": "@n8n/n8n-nodes-langchain.agent",
+      "typeVersion": 3.1,
+      "position": [-256, -16],
+      "id": "8192fa08-ee88-495b-a3b0-091f75e5d4b7",
+      "name": "chatbot_web"
+    },
+    {
+      "parameters": {
+        "inputText": "={{ $json.chatInput }}",
+        "categories": {
+          "categories": [
+            {
+              "category": "preguntas_frequentes",
+              "description": "\"Saludos iniciales (hola, buenos días, qué tal) y todo lo relacionado con consultas comerciales. Ejemplo: que horario tenéis, como me pongo en contacto con ustedes, que servicios ofrecéis, etc.\""
+            },
+            {
+              "category": "leads",
+              "description": "Todo lo relacionado con la posibilidad de captar datos de ese cliente como potencial cliente de nuestra agencia. por ejemplo:  Quiero un servicio de automatizacion, correo electronico enviar para contacto cuerpo,asuntos,solicitando automatización, especificaciones de proyectos, datos personales etc."
+            }
+          ]
+        },
+        "options": {
+          "fallback": "other"
+        }
+      },
+      "type": "@n8n/n8n-nodes-langchain.textClassifier",
+      "typeVersion": 1.1,
+      "position": [-768, 176],
+      "id": "1f997199-ee8a-4690-a607-3a31c977518a",
+      "name": "Text Classifier"
+    },
+    {
+      "parameters": {
+        "promptType": "define",
+        "text": "={{ $json.chatInput }}",
+        "options": {
+          "systemMessage": "=Eres un chatbot profesional de una página web de una agencia de IA centrada en el resultado cuya propósito consiste en:\n\nEnviar correos electrónicos profesionales captando los datos de entrada del usuario cuyo proposito sea solicitar un servicio.\n\nSiempre solicita los siguientes datos previos a el envio del correo.\n\nQue tipo de automatización necesitas, tu número de telefono y tu nombre\n\nUtiliza la herramienta \"gmail\" para este fin.\n\n\"Al redactar el contenido del correo para la herramienta de Gmail, utiliza etiquetas HTML <br> para los saltos de línea. Por ejemplo:\nHola,<br><br>\nMe gustaría solicitar una automatización...<br>\nMis datos son: <br>\n\nNombre: Pepe... <br>\n\nTeléfono: ... \""
+        }
+      },
+      "type": "@n8n/n8n-nodes-langchain.agent",
+      "typeVersion": 3.1,
+      "position": [-176, 336],
+      "id": "46914eeb-f393-494c-969e-8b2860e3046a",
+      "name": "captar_leads"
+    },
+    {
+      "parameters": {
+        "sessionIdType": "customKey",
+        "sessionKey": "={{ $json.sessionId }}"
+      },
+      "type": "@n8n/n8n-nodes-langchain.memoryBufferWindow",
+      "typeVersion": 1.3,
+      "position": [-96, 528],
+      "id": "b7e1d0a1-3dfc-4679-aa54-0b9be090ce92",
+      "name": "Simple Memory1"
+    },
+    {
+      "parameters": {
+        "sendTo": "=YOUR_NOTIFICATION_EMAIL@example.com",
+        "subject": "={{ /*n8n-auto-generated-fromAI-override*/ $fromAI('Subject', ``, 'string') }}",
+        "message": "={{ /*n8n-auto-generated-fromAI-override*/ $fromAI('Message', ``, 'string') }}",
+        "options": {
+          "appendAttribution": false
+        }
+      },
+      "type": "n8n-nodes-base.gmailTool",
+      "typeVersion": 2.2,
+      "position": [48, 528],
+      "id": "d8454ea9-a3f7-4679-b1ae-052f8f1eab56",
+      "name": "Send a message in Gmail",
+      "webhookId": "YOUR_WEBHOOK_ID_2",
+      "credentials": {
+        "gmailOAuth2": {
+          "id": "YOUR_GMAIL_CREDENTIAL_ID",
+          "name": "Gmail account"
+        }
+      }
+    }
+  ],
+  "pinData": {},
+  "connections": {
+    "OpenAI Chat Model": {
+      "ai_languageModel": [
+        [
+          { "node": "chatbot_web", "type": "ai_languageModel", "index": 0 },
+          { "node": "Text Classifier", "type": "ai_languageModel", "index": 0 },
+          { "node": "captar_leads", "type": "ai_languageModel", "index": 0 }
+        ]
+      ]
+    },
+    "Simple Memory": {
+      "ai_memory": [[{ "node": "chatbot_web", "type": "ai_memory", "index": 0 }]]
+    },
+    "When chat message received": {
+      "main": [[{ "node": "Text Classifier", "type": "main", "index": 0 }]]
+    },
+    "faqs": {
+      "ai_tool": [[{ "node": "chatbot_web", "type": "ai_tool", "index": 0 }]]
+    },
+    "Text Classifier": {
+      "main": [
+        [{ "node": "chatbot_web", "type": "main", "index": 0 }],
+        [{ "node": "captar_leads", "type": "main", "index": 0 }],
+        [{ "node": "chatbot_web", "type": "main", "index": 0 }]
+      ]
+    },
+    "Simple Memory1": {
+      "ai_memory": [[{ "node": "captar_leads", "type": "ai_memory", "index": 0 }]]
+    },
+    "Send a message in Gmail": {
+      "ai_tool": [[{ "node": "captar_leads", "type": "ai_tool", "index": 0 }]]
+    }
+  },
+  "active": true,
+  "settings": {
+    "executionOrder": "v1",
+    "binaryMode": "separate"
+  },
+  "versionId": "cbd022f5-69cb-4972-801a-309fb610a2b7",
+  "meta": {
+    "templateCredsSetupCompleted": true,
+    "instanceId": "YOUR_INSTANCE_ID"
+  },
+  "id": "bXjUrdPUGmuIeJ6g",
+  "tags": []
+}
